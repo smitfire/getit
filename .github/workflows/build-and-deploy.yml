@@ -8,35 +8,28 @@ on:
 jobs:
   build:
     name: Build and Deploy
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
     steps:
-      - name: "Checkout Repo"
-        uses: actions/checkout@master
-      
-      - name: "Install pnpm"
-        uses: pnpm/action-setup@v1.2.1
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          version: 5.13
-      - name: "Install Production and Development Dependencies"
-        run: "pnpm install"
-      
-      # This section makes as many pages as possible static.
-      # If you don't want that, remove it and replace firebase:deploy:functions with firebase:deploy below
-      - name: "Export a Static Build"
-        run: "npm run export"
-      - name: "Delete the Unexportable GraphQL Page"
-        run: "rm __sapper__/export/graphql"
-      - name: "Deploy Hosting"
-        run: "npm run firebase:deploy:hosting"
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
-      
-      # On the other hand, if you only want your site to be static, remove this section
-      - name: "Build for Production"
-        run: "npm run prod"
-      - name: "Remove all but Production Dependencies"
-        run: "pnpm install --only prod"
-      - name: "Deploy Functions"
-        run: "npm run firebase:deploy:functions"
-        env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          node-version: 24
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Validate Types and Svelte Components
+        run: npm run validate
+
+      - name: Build for Production
+        run: npm run build
+
+      - name: Deploy
+        if: ${{ env.FIREBASE_TOKEN != '' }}
+        run: npm run firebase:deploy

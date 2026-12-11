@@ -1,23 +1,37 @@
 import "reflect-metadata";
-import { ApolloServer } from "apollo-server-express";
+import { graphql, type ExecutionResult, type GraphQLSchema } from "graphql";
 import { Query, Resolver, buildSchema } from "type-graphql";
 
 @Resolver()
-class HelloWorldResolver {
+export class HelloWorldResolver {
 	@Query(() => String, { description: "Example thing to query" })
 	async helloWorld(): Promise<string> {
 		return "Hello world!";
 	}
 }
 
-export const createApolloServer = async (): Promise<ApolloServer> => {
-	const schema = await buildSchema({ resolvers: [HelloWorldResolver] });
+let schemaPromise: Promise<GraphQLSchema> | undefined;
 
-	const apolloServer = new ApolloServer({
+export const getSchema = (): Promise<GraphQLSchema> => {
+	if (!schemaPromise) {
+		schemaPromise = buildSchema({
+			resolvers: [HelloWorldResolver],
+			validate: false,
+		});
+	}
+	return schemaPromise;
+};
+
+export const executeGraphQL = async (
+	query: string,
+	variableValues?: Record<string, unknown>,
+	operationName?: string,
+): Promise<ExecutionResult> => {
+	const schema = await getSchema();
+	return graphql({
 		schema,
-		playground: true,
-		introspection: true,
+		source: query,
+		variableValues,
+		operationName,
 	});
-
-	return apolloServer;
 };

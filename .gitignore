@@ -4,6 +4,8 @@
 firebase-debug.log
 /.history/
 /node_modules/
+/.svelte-kit/
+/build/
 __sapper__/
 /src/node_modules/@sapper/
 /static/global.css
